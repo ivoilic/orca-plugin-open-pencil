@@ -1,0 +1,1 @@
+var e=()=>globalThis.orca,t=()=>document.documentElement.classList.contains(`dark`)?`dark`:`light`;export{t as n,e as t};

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#1e1e1e" />
+    <title>OpenPencil</title>
+    <style>
+      /* Pre-boot support notice; the app CSS never loads when it shows. */
+      #boot-notice {
+        box-sizing: border-box;
+        min-height: 100vh;
+        padding: 48px 24px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        max-width: 560px;
+        margin: 0 auto;
+        text-align: center;
+        color: rgb(var(--loader-fg));
+        background: var(--loader-bg);
+        font:
+          14px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      #boot-notice img {
+        width: 40px;
+        height: 40px;
+        margin-bottom: 8px;
+      }
+      #boot-notice h1 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+      }
+      #boot-notice p {
+        margin: 0;
+        color: rgba(var(--loader-fg), 0.75);
+      }
+      #boot-notice nav {
+        margin-top: 8px;
+        color: rgba(var(--loader-fg), 0.45);
+      }
+      #boot-notice a {
+        color: rgb(var(--loader-fg));
+        text-underline-offset: 3px;
+      }
+      #boot-notice details {
+        margin-top: 16px;
+        max-width: 100%;
+        color: rgba(var(--loader-fg), 0.6);
+      }
+      #boot-notice summary {
+        cursor: pointer;
+      }
+      #boot-notice pre {
+        margin: 8px 0 0;
+        padding: 12px;
+        max-height: 40vh;
+        overflow: auto;
+        text-align: left;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-size: 12px;
+        border-radius: 6px;
+        background: rgba(var(--loader-fg), 0.06);
+        user-select: text;
+        -webkit-user-select: text;
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/main-C9B_2YDP.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/constants-ZM8gixXD.js">
+    <link rel="modulepreload" crossorigin href="./assets/constants-BcdbYHxn.js">
+    <link rel="modulepreload" crossorigin href="./assets/host-I4LWF8KU.js">
+    <link rel="modulepreload" crossorigin href="./assets/links-kjj22h4W.js">
+    <link rel="modulepreload" crossorigin href="./assets/preload-helper-HclGiUj8.js">
+    <link rel="modulepreload" crossorigin href="./assets/gate-CY9y9tvI.js">
+    <style>:root{--loader-bg:#1e1e1e;--loader-fg:255, 255, 255}@media (prefers-color-scheme:light){:root{--loader-bg:#f3f4f6;--loader-fg:32, 33, 36}}html[data-theme=dark]{--loader-bg:#1e1e1e;--loader-fg:255, 255, 255}html[data-theme=light]{--loader-bg:#f3f4f6;--loader-fg:32, 33, 36}body{background:var(--loader-bg);margin:0}#boot-splash{z-index:9999;color:rgb(var(--loader-fg));background:var(--loader-bg);justify-content:center;align-items:center;display:flex;position:fixed;inset:0}#app:not(:empty)~#boot-splash{display:none}html:has(#app:empty){overscroll-behavior-x:none}#boot-splash:before{content:"";background:url("data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20xmlns:xlink='http://www.w3.org/1999/xlink'%20version='1.1'%20width='1024'%20height='1024'%20viewBox='0%200%201024%201024'%3e%3crect%20width='1024'%20height='1024'%20x='0'%20y='0'%20fill='%23f5f5ef'%20rx='200'%20ry='200'%3e%3c/rect%3e%3csvg%20width='901.12'%20height='901.12'%20viewBox='28%2028%20228%20228'%20x='61.44'%20y='61.44'%3e%3cdefs%3e%3cpattern%20id='pixel-grid'%20x='76'%20y='52'%20width='10'%20height='10'%20patternUnits='userSpaceOnUse'%3e%3cpath%20d='M10%200H0V10'%20fill='none'%20stroke='%23FFFFFF'%20stroke-opacity='0.18'%20stroke-width='0.65'%3e%3c/path%3e%3c/pattern%3e%3cclipPath%20id='pencil-grid-clip'%3e%3cuse%20href='%23pencil-body'%3e%3c/use%3e%3c/clipPath%3e%3c/defs%3e%3cpath%20id='pencil-body'%20clip-rule='evenodd'%20data-part='body'%20fill='%23167C76'%20fill-rule='evenodd'%20d='M76%2052H144C186%2052%20208%2080%20208%20118S186%20184%20144%20184H116V222L96%20248L76%20222ZM116%2092V144H140C157%20144%20168%20134%20168%20118S157%2092%20140%2092Z'%3e%3c/path%3e%3cpath%20data-part='upper'%20fill='%230A6C65'%20d='M76%2052H116V92H76Z'%3e%3c/path%3e%3cpath%20data-part='middle'%20fill='%2365C2B1'%20d='M76%2092H116V144H76Z'%3e%3c/path%3e%3cpath%20data-part='lower'%20fill='%23299D8D'%20d='M76%20144H116V184H76Z'%3e%3c/path%3e%3cpath%20data-part='point'%20fill='%23095F58'%20d='M76%20184H116V222L96%20248L76%20222Z'%3e%3c/path%3e%3crect%20data-detail='grid'%20x='28'%20y='28'%20width='228'%20height='228'%20fill='url(%23pixel-grid)'%20clip-path='url(%23pencil-grid-clip)'%3e%3c/rect%3e%3cpath%20data-part='handle'%20fill='%23005CFF'%20d='M60%2036H92V68H60Z'%3e%3c/path%3e%3cpath%20data-part='handle-surface'%20fill='%23FFFFFF'%20d='M68%2044H84V60H68Z'%3e%3c/path%3e%3cpath%20data-part='handle'%20fill='%23005CFF'%20d='M226%20118A18%2018%200%201%201%20190%20118A18%2018%200%201%201%20226%20118Z'%3e%3c/path%3e%3cpath%20data-part='handle-surface'%20fill='%23FFFFFF'%20d='M218%20118A10%2010%200%201%201%20198%20118A10%2010%200%201%201%20218%20118Z'%3e%3c/path%3e%3c/svg%3e%3c/svg%3e") 50%/contain no-repeat;width:40px;height:40px}#boot-splash .bar{background:rgba(var(--loader-fg), .08);border-radius:1px;width:100px;height:2px;position:absolute;bottom:50%;left:50%;overflow:hidden;transform:translate(-50%,40px)}#boot-splash .bar:after{content:"";background:rgba(var(--loader-fg), .25);border-radius:1px;width:40%;height:100%;animation:1s ease-in-out infinite slide;display:block}@keyframes slide{0%{transform:translate(-100%)}to{transform:translate(350%)}}@media (prefers-reduced-motion:reduce){#boot-splash .bar:after{animation:none}}
+/*$vite$:1*/</style>
+    <script src="./assets/boot-splash-b966b90c.js"></script>
+  </head>
+
+  <body>
+    <div id="app"></div>
+    <div id="boot-splash" role="status" aria-label="Loading" data-tauri-drag-region="deep">      <div class="bar"></div>
+</div>
+  </body>
+</html>

@@ -1,0 +1,1 @@
+import{t as e}from"./srgb-B-c3hVcQ.js";export{e as graphInSRGB};

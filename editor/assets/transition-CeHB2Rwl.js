@@ -1,0 +1,1 @@
+import{k as e}from"./arrays-B7BKRu0u.js";import{a as t,n,o as r}from"./motion-CfDkWLki.js";function i(){return{duration:.3,easing:e(`OUT_CUBIC`)}}function a(e,t,n){return t.transition&&r(e,t.transition,n)}function o(e){return e.transition?t(e.transition):[]}function s(e,t){return e.transition?{...e,transition:n(e.transition,t)}:e}export{o as i,s as n,a as r,i as t};

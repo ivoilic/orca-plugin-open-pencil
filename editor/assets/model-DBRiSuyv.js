@@ -1,0 +1,1 @@
+import{Jt as e,Xt as t,o as n}from"./arrays-B7BKRu0u.js";function r(t){return e(t.pluginData,n.webPage)??null}function i(e,r){return t(e.pluginData,n.webPage,r??void 0)}export{i as n,r as t};
