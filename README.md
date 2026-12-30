@@ -1,6 +1,6 @@
 # OpenPencil for Orca
 
-Open and edit `.fig` design files in an Orca tab with [OpenPencil](https://openpencil.dev). This is
+Open and edit Figma `.fig` design files in an Orca tab with [OpenPencil](https://openpencil.dev). This is
 not an official plugin. It is not made or endorsed by the OpenPencil team.
 
 Requires the Orca desktop app, version 1.4.276 or later.
