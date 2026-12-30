@@ -3,7 +3,7 @@
   "manifestVersion": 2,
   "id": "openpencil",
   "name": "OpenPencil for Orca",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "This is not an official plugin. It opens and edits Figma .fig design files with OpenPencil in an Orca tab.",
   "license": "MIT",
   "icon": "images/icon.png",
