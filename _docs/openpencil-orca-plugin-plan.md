@@ -2,8 +2,8 @@
 
 An Orca plugin that opens the OpenPencil design editor in a regular workspace tab. Users start a
 design from the tab bar **+** menu, next to browser and terminal, or by opening a `.fig` file. The
-plugin also ships OpenPencil's agent skill, so agents in Orca know how to inspect, export and edit
-those designs.
+plugin also ships OpenPencil's agent skill and MCP server, so agents in Orca can inspect, export
+and edit those designs, live in the open editor when it is showing.
 
 Sources: [Orca plugin authoring](https://github.com/stablyai/orca/blob/main/docs/reference/plugin-authoring.md),
 [manifest](https://github.com/stablyai/orca/blob/main/docs/reference/plugin-manifest.md),
@@ -33,8 +33,9 @@ Why this route:
 - **In-page bridge over `@open-pencil/embed`.** The embed protocol only accepts an `http:` or `https:`
   parent origin, while plugin frames run on `orca-plugin-frame://`. Only the `entry` page gets the
   editor API, and the protocol's boolean `edited` event is too coarse for continuous sync.
-- **Editor first, worker for the skill.** The editor itself needs no capabilities. Installing the
-  agent skill needs a trusted worker until Orca ships its `skills` contribution point (section 6).
+- **Editor first, worker for agents.** The editor itself needs no capabilities. A trusted worker
+  hosts the MCP server (section 7) and installs the agent skill until Orca ships its `skills`
+  contribution point (section 6).
 
 ## 2. Constraints that shape the design
 
@@ -49,7 +50,12 @@ Why this route:
 | `session()` encode is synchronous; flush waits 1 s | `.fig` export is async, so keep serialized bytes ready. |
 | Bytes documents: 64 MiB cap, no autosave, unsaved bytes lost on restart | Document this in the README. |
 | New-file templates are UTF-8 only | Create an empty file and treat zero bytes as a blank design. |
-| Isolated frame | Desktop Orca only, 1.4.248 or later. |
+| Isolated frame | Desktop Orca only. |
+| `contributes.mcpServers` | Orca 1.4.276 or later. |
+| Orca merges outside changes only for text documents | Agents edit through MCP, so an open design is changed in place. |
+| The editor frame never learns its file path | The worker matches tabs to files by content hash and remembers the match. |
+| Frame to worker: 64 KiB per request, 120 per 10 s; answers up to 1 MiB | MCP traffic between worker and editor is encoded and chunked. |
+| Plugins cannot save an Orca tab | Live agent edits stay in the tab until the user saves. |
 
 ## 3. Repository layout
 
@@ -63,7 +69,9 @@ editor/                     Generated, committed output that Orca loads
   index.html
   assets/                   JS chunks, CSS, WASM, fonts
 skills/open-pencil/         Generated agent skill: upstream files plus an Orca section
-worker/                     Trusted worker that installs and removes the skill
+worker/                     Trusted worker: skill installer and MCP router
+  mcp/                      MCP runtime install, document routing and editor relay
+  mcp-runtime.mjs           Generated OpenPencil-facing runtime, loaded from the cache
 images/                     Plugin and tab icons, cover, screenshots
 build/                      Our source and tooling (pnpm)
   package.json
@@ -73,6 +81,7 @@ build/                      Our source and tooling (pnpm)
   scripts/                  Fetch, patch, build, size checks, notices
   src/                      Bridge code compiled into the OpenPencil build
   skill/                    Orca-specific additions to the upstream skill
+  mcp/                      Source of the runtime that drives OpenPencil's MCP server and core
   tests/
 ```
 
@@ -96,6 +105,8 @@ plugin folder counts toward the size limits.
    per-file limits and leftover `eval` or `Function` calls.
 6. Copy upstream `skills/open-pencil/` into `skills/open-pencil/` and apply the Orca additions from
    `build/skill/`.
+7. Bundle `build/mcp/` into `worker/mcp-runtime.mjs`, leaving the `@open-pencil/*` packages as
+   imports.
 
 Patches stay minimal and fail the build when they no longer apply, so an upstream bump shows what
 needs attention. Where an upstream hook would be cleaner, propose it to OpenPencil.
@@ -128,7 +139,8 @@ can be tested in Node with `mockEditorHost`.
 - **Tab switch:** confirm in the spike whether Orca flushes before unloading. If it does not, keep
   the export delay short and show that the latest edit is still syncing.
 - **Outside changes:** `onReplace` reloads the document and keeps the current page and viewport.
-  v1 has no merge, so Orca's Reload/Overwrite banner handles conflicts.
+  v1 has no merge, so Orca's Reload/Overwrite banner handles conflicts. Agent edits go through MCP
+  (section 7) to avoid this path.
 - **Read-only:** open in OpenPencil's read-only mode and never call `change`.
 - **OpenPencil's Save:** send the current bytes to Orca. Orca's own save shortcut writes to disk.
   Save As becomes an export copy through `orca.files.saveAs`.
@@ -183,30 +195,77 @@ desktop machine, so agents on SSH, WSL or paired hosts do not get it. Orca gives
 uninstall hook, so the README tells users to run the remove command first.
 
 Once Orca defines `contributes.skills`, declare the same folder there and retire the worker
-installer. If the worker has no other job by then, the plugin can return to `sandboxed-ui`.
+installer. The worker stays for the MCP server.
 
 ### Content for Orca
 
 The upstream skill assumes the OpenPencil desktop app. The build adds an **In Orca** section at the
 top of `SKILL.md` and adjusts the setup lines:
 
-- Work on saved `.fig` files with the headless CLI. App mode and MCP reach only the separate
-  OpenPencil desktop app in v1.
-- Run the CLI at the version the plugin bundles, for example
-  `npx -y -p @open-pencil/cli@0.19.0 openpencil info design.fig`, so no global install is needed.
-  Use `openpencil tool call <tool> design.fig --write` for MCP tools.
-- The CLI sees only saved content. Bytes tabs do not autosave, so ask the user to save before
-  reading a design they are editing.
-- Writing a `.fig` file reloads it in an open editor. If that tab has unsaved edits, Orca asks the
-  user which version to keep.
-- An empty `untitled.fig` from the **+** menu has no content until it is saved. The CLI has no
-  headless create command, so the skill folder includes a blank `blank.fig` that agents copy to
-  start a new design.
+- Use the `openpencil` MCP server that Orca offers to agents. It is the same tool set as the
+  OpenPencil desktop app, so the upstream MCP guidance applies.
+- Start with `open_document` and the absolute path of a `.fig` file in an Orca workspace, or
+  `create_document` with a path for a new design.
+- When the design is showing in an Orca tab, edits appear live and can be undone. They stay unsaved
+  until the user saves the tab. When the design is not showing, edits are written to the file.
+- Do not edit `.fig` files directly or with the CLI while the MCP server is available.
+- Page and layer IDs can change when a design moves between the editor and headless editing, so
+  look them up again after that.
 
 The remaining upstream guidance stays as is, so each OpenPencil upgrade brings the matching
 authoring reference.
 
-## 7. Manifest sketch
+## 7. MCP editing
+
+Orca cannot merge outside changes into a bytes document, and writing a `.fig` file from outside
+reloads the editor or conflicts with unsaved edits. Agents therefore edit through OpenPencil's MCP
+tools, and the worker decides where each call runs.
+
+### Server
+
+- The worker installs the pinned `@open-pencil/mcp` package into a user cache directory on first
+  use. That package brings `@open-pencil/core`, which a second bundled copy would push past the
+  50 MiB limit.
+- The worker copies `worker/mcp-runtime.mjs` into that cache and loads it. The runtime starts
+  OpenPencil's MCP server with a generated token and registers the worker as its app.
+- The manifest offers the stock stdio bridge to agents with `contributes.mcpServers`. A dedicated
+  `OPENPENCIL_MCP_PORT` keeps it apart from an installed OpenPencil desktop app.
+- A status bar item keeps the worker running and shows the server's state. A plugin setting turns
+  the server off.
+- File tools reach only `.fig` designs and export files inside local Orca workspaces. `eval` and
+  the settings tools are off.
+
+### Routing
+
+The worker keeps a registry of designs by file path, each with a stable `document_id`.
+
+| State of the design | Where the call runs |
+| --- | --- |
+| Showing in an Orca tab | In that editor, through OpenPencil's automation handlers, as an undoable agent edit |
+| Closed, or hidden and saved | Headlessly in the worker, which writes the file back |
+| Hidden with unsaved edits | The worker brings the tab forward with `editor.open` and runs the call live |
+
+- `open_document` and `create_document` add a design to the registry without taking focus.
+  `activate_document` shows it in Orca.
+- Calls for one design run one at a time. A headless write checks that the file is unchanged and
+  that no editor has opened it meanwhile.
+- Headless designs stay loaded between calls so their IDs hold.
+- `save_document` succeeds when the file on disk matches the design. Otherwise it tells the agent
+  to ask the user to save the tab.
+
+### Editor relay
+
+- Each editor registers with the worker and waits for calls with a long-polling `plugin.request`.
+  The request's abort tells the worker the frame is gone.
+- Payloads travel as encoded JSON text, split into chunks that fit the bridge limits.
+- The editor reports the hash of the bytes Orca holds. A hash that differs from the file on disk
+  means unsaved edits.
+- A tab key kept in view state lets the worker recognize the same tab after it reloads. New tabs
+  are matched to a file by content hash.
+- The frame refuses `Function`, which Design JSX uses. The worker evaluates the JSX of `render`,
+  `replace_node` and diff calls into a tree and sends that tree along, and the editor renders it.
+
+## 8. Manifest sketch
 
 ```json
 {
@@ -218,7 +277,7 @@ authoring reference.
   "main": "worker/main.ts",
   "pluginApi": 1,
   "license": "MIT",
-  "engines": { "orca": ">=1.4.248" },
+  "engines": { "orca": ">=1.4.276" },
   "contributes": {
     "customEditors": [
       {
@@ -234,14 +293,31 @@ authoring reference.
     "newFiles": [{ "id": "design", "title": "New OpenPencil design", "extension": ".fig" }],
     "commands": [
       { "id": "openpencil.installSkill", "title": "OpenPencil: Install agent skill" },
-      { "id": "openpencil.removeSkill", "title": "OpenPencil: Remove agent skill" }
-    ]
+      { "id": "openpencil.removeSkill", "title": "OpenPencil: Remove agent skill" },
+      { "id": "openpencil.mcpStatus", "title": "OpenPencil: Show MCP server status" }
+    ],
+    "mcpServers": [
+      {
+        "name": "openpencil",
+        "command": "npx",
+        "args": ["-y", "-p", "@open-pencil/mcp@0.19.0", "openpencil-mcp"],
+        "env": { "OPENPENCIL_MCP_PORT": "17600" }
+      }
+    ],
+    "statusBarItems": [{ "id": "mcp", "icon": "layers", "command": "openpencil.mcpStatus" }],
+    "settings": [{ "key": "mcp.enabled", "title": "Run the MCP server", "type": "boolean", "default": true }]
   },
-  "capabilities": [{ "kind": "storage:own" }, { "kind": "notifications:show" }]
+  "capabilities": [
+    { "kind": "storage:own" },
+    { "kind": "settings:own" },
+    { "kind": "notifications:show" },
+    { "kind": "workspace:read" },
+    { "kind": "workspace:write" }
+  ]
 }
 ```
 
-## 8. Phases
+## 9. Phases
 
 ### Phase 0: feasibility spike
 
@@ -275,27 +351,27 @@ ends. Add README, third-party notices, cover and screenshots.
 Bundle the skill with its Orca section, add the worker and its install and remove commands, and
 confirm that agents launched in Orca pick it up.
 
-### Phase 5: release
+### Phase 5: MCP editing
+
+Host the MCP server in the worker, relay calls to the open editor, fall back to headless editing,
+and point the skill at MCP.
+
+### Phase 6: release
 
 Run `orca plugin validate .` and `orca plugin check .`, tag a version and list the plugin.
 
-## 9. Later phases
+## 10. Later phases
 
 These are out of scope for v1.
 
 - **More formats.** `.jam` and `.deck` can be saved in place. `.pen` and `.sketch` only import, so
   they would open as viewers that export a `.fig` copy.
-- **Live agent control.** `@open-pencil/mcp` expects a running OpenPencil app. The worker could host
-  that server and relay calls to the open editor through `plugin.request` and `panels.post`, and the
-  manifest could offer it to agents with `contributes.mcpServers`. The message limits (64 KiB in,
-  1 MiB out) and the frame unloading on tab switch make this a design task of its own. The skill's
-  Orca section would then point agents at MCP.
 - **Fonts and online assets.** The worker could fetch fonts or system fonts on request and
   cache them in IndexedDB.
 - **Merge.** A node-level three-way merge for concurrent agent edits, if it fits in the 1-second
   window.
 
-## 10. Testing
+## 11. Testing
 
 - Unit tests for document sync with `mockEditorHost`: clean load, edit, flush, outside change,
   conflict, read-only and stale exports.
@@ -304,10 +380,13 @@ These are out of scope for v1.
 - `orca plugin shot . --editor <fixture.fig> --act ...` for rendering and basic interaction.
 - Unit tests for the skill installer against a temporary home directory: install, update, remove,
   conflicts and user edits.
+- Unit tests for MCP routing with a fake editor and headless runner: live, headless, hidden dirty,
+  tab matching, chunking and disconnects.
+- An end-to-end check of the MCP runtime against a temporary `.fig` file.
 - Manual pass in Orca: **+** menu creation, save and reopen, tab switching, outside file change,
   export, theme change and clipboard.
 
-## 11. Risks and open questions
+## 12. Risks and open questions
 
 - **Skill installation is a stopgap.** It raises the plugin to `trusted-worker`, needs a user
   action, covers only this machine and leaves the skill behind on uninstall.
@@ -323,3 +402,10 @@ These are out of scope for v1.
   Confirm that a pinned upstream commit plus our patches is acceptable before listing.
 - **File placement.** The **+** menu writes `untitled.fig` into the workspace root right away. An
   untouched file stays empty on disk.
+- **MCP needs Node and a download.** The runtime and the stdio bridge need Node.js 22.12 or later
+  and npm on `PATH`, and the first start downloads OpenPencil's packages.
+- **Live edits need a visible editor.** Orca unloads hidden tabs, so live editing works best with
+  the design in a split beside the agent.
+- **Workspace access.** `workspace:write` is broader than the `editor.open` call it is used for.
+- **Design JSX runs code.** OpenPencil evaluates Design JSX as JavaScript, and the worker does that
+  evaluation for live edits.
