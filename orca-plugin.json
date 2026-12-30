@@ -4,7 +4,7 @@
   "id": "openpencil",
   "name": "OpenPencil for Orca",
   "version": "0.1.0",
-  "description": "Unofficial integration that opens and edits .fig design files with OpenPencil in an Orca tab.",
+  "description": "This is not an official plugin. It opens and edits .fig design files with OpenPencil in an Orca tab.",
   "license": "MIT",
   "icon": "images/icon.png",
   "execution": "trusted-worker",
