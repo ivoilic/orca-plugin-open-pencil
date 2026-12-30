@@ -32,7 +32,9 @@ export type EditorMessage =
   | ({ type: 'call'; id: string } & Chunk)
   | { type: 'cancel'; id: string }
   /** The file the worker matched this tab to. */
-  | { type: 'identity'; path: string; name: string };
+  | { type: 'identity'; path: string; name: string }
+  /** Whether Orca's tab holds edits that are not on disk. */
+  | { type: 'unsaved'; unsaved: boolean };
 
 /** `mcp.poll`: waits for messages. The first poll of a frame registers it. */
 export type PollInput = {

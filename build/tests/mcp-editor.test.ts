@@ -245,6 +245,16 @@ test('cancel aborts a running call and drops one still arriving', async () => {
   assert.deepEqual(ran, ['a']);
 });
 
+test('unsaved notices reach the editor', async () => {
+  const notices: boolean[] = [];
+  const { worker } = setup({ onUnsaved: (unsaved) => notices.push(unsaved) });
+  worker.push({ type: 'unsaved', unsaved: true });
+  await waitFor(() => notices.length === 1);
+  worker.push({ type: 'unsaved', unsaved: false });
+  await waitFor(() => notices.length === 2);
+  assert.deepEqual(notices, [true, false]);
+});
+
 test('identity reaches the editor and state changes are debounced', async () => {
   const { worker, current, identities, relay } = setup();
   worker.push({ type: 'identity', path: '/w/a.fig', name: 'a' });

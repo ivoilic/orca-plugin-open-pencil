@@ -13,6 +13,7 @@ import { interceptExternalLinks } from './links.ts';
 import { createMcpEditor } from './mcp-editor.ts';
 import { showBlockingError } from './overlay.ts';
 import { offerSkillInstall } from './skill-prompt.ts';
+import { createUnsavedBanner } from './unsaved-banner.ts';
 import { createViewportSync } from './viewport.ts';
 
 const KEEPER_WAIT_MS = 10_000;
@@ -66,7 +67,8 @@ export const startBridge = (store: EditorStore): (() => void) => {
 
   const tracker = createChangeTracker();
   const viewport = createViewportSync(store, documentApi);
-  cleanups.push(viewport.dispose);
+  const banner = createUnsavedBanner();
+  cleanups.push(viewport.dispose, banner.dispose);
   let sync: DocumentSync | undefined;
   let loading = true;
   let pending = false;
@@ -103,6 +105,7 @@ export const startBridge = (store: EditorStore): (() => void) => {
     pending: () => pending,
     readOnly: () => (sync?.readOnly ?? false) || store.state.hostRestrictions.readOnly,
     flush: keep,
+    onUnsaved: banner.setUnsaved,
   });
   cleanups.push(mcp.dispose);
 
@@ -197,6 +200,7 @@ export const startBridge = (store: EditorStore): (() => void) => {
     },
     onPendingChange: (next) => {
       pending = next;
+      banner.setPending(next);
       mcp.changed();
     },
     onHeldBytes: mcp.heldBytes,

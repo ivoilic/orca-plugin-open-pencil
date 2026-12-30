@@ -14,6 +14,7 @@ import {
   createMcpService,
   describeStatus,
 } from './mcp/service.ts';
+import { createUnsavedWatch } from './mcp/unsaved.ts';
 import type { SkillStatus } from './protocol.ts';
 import { MCP_REQUESTS } from './shared/mcp-protocol.ts';
 import {
@@ -101,6 +102,22 @@ const startMcp = (orca: OrcaWorkerApi): void => {
   });
 
   const { relay } = service;
+  const unsaved = createUnsavedWatch({
+    relay,
+    host: {
+      list: async () => (await orca.host.call('workspace.list')).workspaces,
+      focused: () => orca.host.call('workspace.readContext'),
+      open: async (workspaceId, path) => {
+        await orca.host.call('editor.open', { workspaceId, path });
+      },
+    },
+    storage: {
+      read: () => orca.storage.get(TABS_STORAGE_KEY),
+      write: (value) => orca.storage.set(TABS_STORAGE_KEY, value),
+    },
+    log,
+  });
+  unsaved.start();
   orca.panels.handle(MCP_REQUESTS.poll, relay.poll);
   orca.panels.handle(MCP_REQUESTS.state, relay.state);
   orca.panels.handle(MCP_REQUESTS.reply, relay.reply);
@@ -126,6 +143,7 @@ const startMcp = (orca: OrcaWorkerApi): void => {
   stopMcp = async () => {
     reads++;
     subscription.dispose();
+    unsaved.close();
     await service.dispose();
   };
   follow().catch((error: unknown) => log(`Could not start MCP: ${errorMessage(error)}`));

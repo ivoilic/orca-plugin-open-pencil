@@ -403,6 +403,11 @@ export const createEditorRelay = (options: EditorRelayOptions) => {
     if (frame === editor) send(frame, { type: 'identity', path, name });
   };
 
+  const unsaved = (editor: Editor, dirty: boolean): void => {
+    const frame = frames.get(editor.panelId);
+    if (frame === editor) send(frame, { type: 'unsaved', unsaved: dirty });
+  };
+
   return {
     poll,
     state,
@@ -411,6 +416,7 @@ export const createEditorRelay = (options: EditorRelayOptions) => {
     jsxMore,
     call,
     identify,
+    unsaved,
     list: (): Editor[] => [...frames.values()],
     listen: (listener: EditorListener): (() => void) => {
       listeners.add(listener);

@@ -17,6 +17,7 @@ export type McpEditorOptions = {
   pending: () => boolean;
   readOnly: () => boolean;
   flush: () => Promise<void>;
+  onUnsaved?: (unsaved: boolean) => void;
 };
 
 export type McpEditor = {
@@ -117,6 +118,7 @@ export const createMcpEditor = (options: McpEditorOptions): McpEditor => {
           // Set directly: renaming through the store may count as an edit.
           if (name && store.state.documentName !== name) store.state.documentName = name;
         },
+        onUnsaved: options.onUnsaved,
       });
       stopWatching = watch(
         () => [

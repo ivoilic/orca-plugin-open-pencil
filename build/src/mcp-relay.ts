@@ -36,6 +36,8 @@ export type RelayOptions = {
   state: () => Promise<EditorState>;
   execute: (call: Call, context: CallContext) => Promise<CallResult>;
   identify: (identity: { path: string; name: string }) => void;
+  /** The worker says whether the tab has edits that are not on disk. */
+  onUnsaved?: (unsaved: boolean) => void;
   timing?: Partial<RelayTiming>;
 };
 
@@ -96,7 +98,7 @@ const chunkOf = (value: unknown): Chunk | undefined =>
   isRecord(value) && isChunk(value.result) ? value.result : undefined;
 
 export const startRelay = (options: RelayOptions): Relay => {
-  const { plugin, protocol, tabKey, state, execute, identify } = options;
+  const { plugin, protocol, tabKey, state, execute, identify, onUnsaved } = options;
   const timing = { ...DEFAULT_TIMING, ...options.timing };
   const requests = protocol.MCP_REQUESTS;
   const session = crypto.randomUUID();
@@ -273,6 +275,10 @@ export const startRelay = (options: RelayOptions): Relay => {
         identify({ path: message.path, name: message.name });
         scheduleState();
       }
+      return;
+    }
+    if (message.type === 'unsaved') {
+      if (typeof message.unsaved === 'boolean') onUnsaved?.(message.unsaved);
       return;
     }
     const { id } = message;

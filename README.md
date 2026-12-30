@@ -11,7 +11,7 @@ Requires the Orca desktop app, version 1.4.276 or later.
   an `untitled.fig` file at the root of the active workspace.
 - Open any existing `.fig` file to edit it in OpenPencil.
 - Save with Cmd+S (Ctrl+S on Windows and Linux). Orca keeps the file, its unsaved state and outside
-  changes.
+  changes. A thin banner at the top of the editor stays up while the tab has unsaved work.
 
 ## Agents
 
