@@ -1,0 +1,1 @@
+import{n as e}from"./vectors-D12BdDb0.js";export{e as vectorElementWith};

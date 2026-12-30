@@ -5,6 +5,7 @@ import { buildMcp } from './build-mcp.ts';
 import { FAIL_ON_EVAL, checkOutput } from './checks.ts';
 import { type BuildContext, createContext, isRecord } from './context.ts';
 import { buildEditor, copyBridge, publishEditor } from './editor.ts';
+import { convertBundledFonts } from './fonts.ts';
 import { writeNotices } from './notices.ts';
 import { buildPackages } from './packages.ts';
 import { applyPatches } from './patches.ts';
@@ -41,6 +42,7 @@ export const build = async (): Promise<void> => {
   const ctx = await createContext();
   const bun = await setUpUpstream(ctx);
   const patchHash = await applyPatches(ctx);
+  await convertBundledFonts(ctx);
   await copyBridge(ctx);
   await buildPackages(ctx, bun, patchHash);
   await buildMcp(ctx, bun);

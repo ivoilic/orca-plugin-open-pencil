@@ -1,1 +1,0 @@
-import{n as e}from"./vectors-COLsWD53.js";export{e as vectorElementWith};
