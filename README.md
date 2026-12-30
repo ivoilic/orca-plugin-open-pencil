@@ -1,7 +1,8 @@
-# OpenPencil for Orca
+# OpenPencil
 
-Open and edit Figma `.fig` design files in an Orca tab with [OpenPencil](https://openpencil.dev). This is
-not an official plugin. It is not made or endorsed by the OpenPencil team.
+Design and edit Figma (`.fig`) files right beside your code with [OpenPencil](https://openpencil.dev),
+including auto layout, components, variables and live edits from your coding agents. This is an
+unofficial community plugin, not affiliated with or endorsed by OpenPencil or Figma.
 
 Requires the Orca desktop app, version 1.4.276 or later.
 
