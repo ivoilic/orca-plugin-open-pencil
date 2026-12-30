@@ -43,6 +43,8 @@ export type DocumentSyncOptions = {
   flushBudgetMs?: number;
   onError?: (error: unknown) => void;
   onPendingChange?: (pending: boolean) => void;
+  /** Reports the bytes Orca holds: the initial ones, each outside change and each delivered export. */
+  onHeldBytes?: (bytes: Uint8Array) => void;
 };
 
 export type DocumentSync = {
@@ -88,6 +90,7 @@ export const createDocumentSync = async (options: DocumentSyncOptions): Promise<
     flushBudgetMs = DEFAULT_FLUSH_BUDGET_MS,
     onError,
     onPendingChange,
+    onHeldBytes,
   } = options;
 
   const documentApi = orca.document;
@@ -121,12 +124,21 @@ export const createDocumentSync = async (options: DocumentSyncOptions): Promise<
   let queuedReplacement: ArrayBuffer | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let running: Promise<void> | undefined;
+  let exported: Uint8Array | undefined;
 
   const report = (error: unknown): void => {
     try {
       onError?.(error);
     } catch (callbackError) {
       console.error(callbackError);
+    }
+  };
+
+  const held = (bytes: Uint8Array): void => {
+    try {
+      onHeldBytes?.(bytes);
+    } catch (error) {
+      report(error);
     }
   };
 
@@ -155,7 +167,11 @@ export const createDocumentSync = async (options: DocumentSyncOptions): Promise<
   const deliver = async (started: number): Promise<boolean> => {
     try {
       await doc.flush();
-      if (isCurrent(started)) undelivered = false;
+      if (isCurrent(started)) {
+        undelivered = false;
+        if (exported) held(exported);
+        exported = undefined;
+      }
       return true;
     } catch (error) {
       if (disposed) return false;
@@ -187,6 +203,7 @@ export const createDocumentSync = async (options: DocumentSyncOptions): Promise<
     exporting = false;
     if (!canSync()) return false;
     doc.change(toArrayBuffer(bytes));
+    exported = bytes;
     undelivered = true;
     const delivered = await deliver(started);
     if (!delivered && dirty && flushing === 0 && timer === undefined) schedule();
@@ -301,8 +318,10 @@ export const createDocumentSync = async (options: DocumentSyncOptions): Promise<
     generation += 1;
     dirty = false;
     undelivered = false;
+    exported = undefined;
     exporting = false;
     clearTimer();
+    if (onHeldBytes) held(new Uint8Array(next));
     updatePending();
     if (replacing) {
       queuedReplacement = next;
@@ -312,6 +331,7 @@ export const createDocumentSync = async (options: DocumentSyncOptions): Promise<
   });
 
   handleFlush = flush;
+  held(initialBytes);
 
   if (loadDocument) {
     void applyLoads(initialBytes.slice(), loadDocument);

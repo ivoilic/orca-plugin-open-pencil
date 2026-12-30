@@ -1,12 +1,7 @@
 import type { OrcaDisposable, OrcaDocumentHost } from './document-sync.ts';
 
 export type JsonValue =
-  | string
-  | number
-  | boolean
-  | null
-  | JsonValue[]
-  | { [key: string]: JsonValue };
+  string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 export type ColorScheme = 'light' | 'dark';
 
@@ -16,13 +11,18 @@ export type SaveAsOptions = {
   data: string | ArrayBuffer | ArrayBufferView;
 };
 
+export type PluginRequestOptions = { signal?: AbortSignal; timeoutMs?: number };
+
+export type PluginBridge = {
+  request<T>(name: string, input?: JsonValue, options?: PluginRequestOptions): Promise<T>;
+  on?(event: string, handler: (payload: JsonValue) => void): OrcaDisposable;
+};
+
 export type OrcaHost = OrcaDocumentHost & {
   on(event: 'editor.flush', handler: (payload: undefined) => unknown): OrcaDisposable;
   on(event: 'theme', handler: (payload: { colorScheme: ColorScheme }) => unknown): OrcaDisposable;
   readonly locale: string;
-  readonly plugin: {
-    request<T>(name: string, input?: JsonValue, options?: { timeoutMs?: number }): Promise<T>;
-  };
+  readonly plugin: PluginBridge;
   readonly shell?: {
     openExternal(url: string): Promise<{ opened: boolean }>;
   };

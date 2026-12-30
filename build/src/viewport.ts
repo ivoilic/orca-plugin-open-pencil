@@ -4,12 +4,21 @@ import { nextShownFrame } from '@open-pencil/vue/shared/frame';
 import { watch } from 'vue';
 
 import type { OrcaHost } from './host.ts';
-import { type ViewState, findPage, parseViewState, sameViewState } from './view-state.ts';
+import {
+  type ViewState,
+  findPage,
+  parseTabKey,
+  parseViewState,
+  sameViewState,
+  withTabKey,
+} from './view-state.ts';
 
 type DocumentApi = NonNullable<OrcaHost['document']>;
 
 export type ViewportSync = {
   readonly initial: ViewState | undefined;
+  /** Names this tab to the worker, the same after every reload. */
+  readonly tabKey: string;
   /** Places the view once the canvas is ready, then keeps it in Orca. */
   start: (fit: boolean) => Promise<void>;
   /** Holds off saving while a document is replaced. */
@@ -19,7 +28,10 @@ export type ViewportSync = {
 };
 
 export const createViewportSync = (store: EditorStore, documentApi: DocumentApi): ViewportSync => {
-  const initial = parseViewState(documentApi.getViewState?.());
+  const stored = documentApi.getViewState?.();
+  const initial = parseViewState(stored);
+  const storedKey = parseTabKey(stored);
+  const tabKey = storedKey ?? crypto.randomUUID();
   const abort = new AbortController();
   let last = initial;
   let active = false;
@@ -46,16 +58,21 @@ export const createViewportSync = (store: EditorStore, documentApi: DocumentApi)
     };
   };
 
+  const keep = (view: ViewState | undefined): void => {
+    try {
+      documentApi.setViewState?.(withTabKey(view, tabKey));
+    } catch (error) {
+      console.warn('[orca] Could not keep the view', error);
+    }
+  };
+  if (!storedKey) keep(initial);
+
   const save = (): void => {
     if (!active || paused || abort.signal.aborted) return;
     const view = capture();
     if (!view || sameViewState(last, view)) return;
     last = view;
-    try {
-      documentApi.setViewState?.(view);
-    } catch (error) {
-      console.warn('[orca] Could not keep the view', error);
-    }
+    keep(view);
   };
 
   const start = async (fit: boolean): Promise<void> => {
@@ -82,6 +99,7 @@ export const createViewportSync = (store: EditorStore, documentApi: DocumentApi)
 
   return {
     initial,
+    tabKey,
     start,
     pause: () => {
       paused = true;

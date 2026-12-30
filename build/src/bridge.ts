@@ -10,6 +10,7 @@ import { type DocumentSync, createDocumentSync } from './document-sync.ts';
 import { errorText } from './files.ts';
 import { getHost } from './host.ts';
 import { interceptExternalLinks } from './links.ts';
+import { createMcpEditor } from './mcp-editor.ts';
 import { showBlockingError } from './overlay.ts';
 import { offerSkillInstall } from './skill-prompt.ts';
 import { createViewportSync } from './viewport.ts';
@@ -72,24 +73,38 @@ export const startBridge = (store: EditorStore): (() => void) => {
   let exportedRevision = store.documentRevision();
   let lastError: unknown;
 
-  const keeper: DocumentKeeper = {
-    keep: async () => {
-      if (!sync || loading || hideError) throw new Error('The document is not ready to save');
-      if (store.documentRevision() !== exportedRevision && store.hasUnsavedDocumentEdits()) {
-        tracker.shouldSync(true);
-        sync.markChanged();
-      }
-      lastError = undefined;
+  const keep = async (): Promise<void> => {
+    if (!sync || loading || hideError) throw new Error('The document is not ready to save');
+    if (store.documentRevision() !== exportedRevision && store.hasUnsavedDocumentEdits()) {
+      tracker.shouldSync(true);
+      sync.markChanged();
+    }
+    lastError = undefined;
+    await sync.flush();
+    const deadline = Date.now() + KEEPER_WAIT_MS;
+    while (pending && !disposed && lastError === undefined && Date.now() < deadline) {
       await sync.flush();
-      const deadline = Date.now() + KEEPER_WAIT_MS;
-      while (pending && !disposed && lastError === undefined && Date.now() < deadline) {
-        await sync.flush();
-        if (pending) await new Promise((resolve) => setTimeout(resolve, 50));
-      }
-      if (lastError !== undefined) throw lastError;
-      if (pending && !disposed) throw new Error('The design is still syncing to Orca.');
-    },
+      if (pending) await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    if (lastError !== undefined) throw lastError;
+    if (pending && !disposed) throw new Error('The design is still syncing to Orca.');
   };
+  const keeper: DocumentKeeper = { keep };
+
+  const mcp = createMcpEditor({
+    store,
+    plugin: orca.plugin,
+    tabKey: viewport.tabKey,
+    unavailable: () => {
+      if (hideError) return 'The design could not be opened in the Orca editor';
+      if (loading || !sync) return 'The design is still loading in the Orca editor';
+      return undefined;
+    },
+    pending: () => pending,
+    readOnly: () => (sync?.readOnly ?? false) || store.state.hostRestrictions.readOnly,
+    flush: keep,
+  });
+  cleanups.push(mcp.dispose);
 
   const attach = (): void => {
     store.setKeptDocumentSource(keeper);
@@ -112,6 +127,8 @@ export const startBridge = (store: EditorStore): (() => void) => {
     clearError();
     store.setReadOnly(sync?.readOnly ?? false);
     loading = false;
+    if (sync) mcp.start();
+    mcp.changed();
     if (store.hasUnsavedDocumentEdits() && tracker.shouldSync(true)) {
       // Sync ignores changes until the loader returns.
       queueMicrotask(() => sync?.markChanged());
@@ -133,6 +150,7 @@ export const startBridge = (store: EditorStore): (() => void) => {
 
   const replaceDocument = async (bytes: Uint8Array): Promise<void> => {
     loading = true;
+    mcp.replacing();
     if (viewportStarted) viewport.pause();
     try {
       await reloadDocument(store, bytes, attach);
@@ -179,7 +197,9 @@ export const startBridge = (store: EditorStore): (() => void) => {
     },
     onPendingChange: (next) => {
       pending = next;
+      mcp.changed();
     },
+    onHeldBytes: mcp.heldBytes,
   }).then((created) => {
     if (disposed) {
       created.dispose();
@@ -188,6 +208,7 @@ export const startBridge = (store: EditorStore): (() => void) => {
     sync = created;
     if (created.readOnly) store.setReadOnly(true);
     cleanups.push(created.dispose);
+    if (!loading) mcp.start();
   }, block);
 
   return dispose;

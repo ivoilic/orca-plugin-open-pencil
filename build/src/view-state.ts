@@ -34,6 +34,18 @@ export const parseViewState = (value: JsonValue | undefined): ViewState | undefi
   };
 };
 
+/** The key that names this Orca tab across reloads, kept beside the view. */
+export const parseTabKey = (value: JsonValue | undefined): string | undefined => {
+  if (!isObject(value)) return undefined;
+  const { tabKey } = value;
+  return typeof tabKey === 'string' && tabKey.length > 0 ? tabKey : undefined;
+};
+
+export const withTabKey = (view: ViewState | undefined, tabKey: string): JsonValue => ({
+  ...view,
+  tabKey,
+});
+
 /** Finds the page `ref` described in a freshly read document. */
 export const findPage = (
   pages: readonly PageRef[],
