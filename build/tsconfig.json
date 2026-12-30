@@ -4,7 +4,8 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "types": ["node"],
+    "typeRoots": ["node_modules/@types", "types"],
+    "types": ["node", "orca", "orca-host", "orca-worker", "orca-services"],
     "strict": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
@@ -15,5 +16,13 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["scripts/**/*.ts", "patches/**/*.ts", "src/**/*.ts", "tests/**/*.ts", "skill/**/*.ts"]
+  "include": [
+    "scripts/**/*.ts",
+    "patches/**/*.ts",
+    "src/document-sync.ts",
+    "src/host.ts",
+    "tests/**/*.ts",
+    "skill/**/*.ts",
+    "../worker/**/*.ts"
+  ]
 }

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "id": "openpencil",
+  "name": "OpenPencil for Orca",
+  "version": "0.1.0",
+  "description": "Unofficial integration that opens and edits .fig design files with OpenPencil in an Orca tab.",
+  "license": "MIT",
+  "icon": "images/icon.png",
+  "execution": "trusted-worker",
+  "main": "worker/main.ts",
+  "pluginApi": 1,
+  "engines": { "orca": ">=1.4.248" },
+  "contributes": {
+    "customEditors": [
+      {
+        "id": "openpencil",
+        "title": "OpenPencil",
+        "extensions": [".fig"],
+        "entry": "editor/index.html",
+        "priority": "default",
+        "contentKind": "bytes",
+        "frame": "isolated"
+      }
+    ],
+    "newFiles": [{ "id": "design", "title": "New OpenPencil design", "extension": ".fig" }],
+    "commands": [
+      { "id": "openpencil.installSkill", "title": "OpenPencil: Install agent skill" },
+      { "id": "openpencil.removeSkill", "title": "OpenPencil: Remove agent skill" }
+    ]
+  },
+  "capabilities": [{ "kind": "storage:own" }, { "kind": "notifications:show" }]
+}
