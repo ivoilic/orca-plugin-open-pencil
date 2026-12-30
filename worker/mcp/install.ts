@@ -225,7 +225,13 @@ export const installMcpPackage = async (options: InstallOptions = {}): Promise<s
   }
 };
 
-const RUNTIME_EXPORTS = ['startServer', 'loadDocument', 'evaluateJsx', 'changesDocument'];
+const RUNTIME_EXPORTS = [
+  'startServer',
+  'createBlankDocument',
+  'loadDocument',
+  'evaluateJsx',
+  'changesDocument',
+];
 
 const isRuntime = (value: unknown): value is McpRuntime =>
   isObject(value) && RUNTIME_EXPORTS.every((name) => typeof value[name] === 'function');

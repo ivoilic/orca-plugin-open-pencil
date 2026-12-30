@@ -55,6 +55,8 @@ export type HeadlessDocument = {
 /** What `worker/mcp-runtime.mjs` exports. */
 export type McpRuntime = {
   startServer: (options: ServerOptions) => Promise<McpServer>;
+  /** Writes an empty design as `.fig` bytes. */
+  createBlankDocument: () => Promise<Uint8Array>;
   loadDocument: (bytes: Uint8Array, path: string) => Promise<HeadlessDocument>;
   evaluateJsx: (source: string) => JsxResult;
   /** Whether an MCP tool changes the document. */

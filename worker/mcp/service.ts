@@ -19,7 +19,6 @@ export type McpServiceOptions = {
   log?: (message: string) => void;
   loadRuntime?: (signal: AbortSignal) => Promise<McpRuntime>;
   home?: string;
-  blankFig?: string;
   holdMs?: number;
   graceMs?: number;
 };
@@ -98,7 +97,6 @@ export const createMcpService = (options: McpServiceOptions) => {
         relay,
         host: options.host,
         storage: options.storage,
-        blankFig: options.blankFig,
         log,
       });
       const server = await loaded.startServer({

@@ -69,7 +69,7 @@ describe('install', () => {
     const path = join(root, 'mcp-runtime.mjs');
     await writeFile(
       path,
-      ['startServer', 'loadDocument', 'evaluateJsx', 'changesDocument']
+      ['startServer', 'createBlankDocument', 'loadDocument', 'evaluateJsx', 'changesDocument']
         .map((name) => `export const ${name} = () => undefined;`)
         .join('\n'),
     );
@@ -205,6 +205,9 @@ describe('service', () => {
             closed++;
           },
         };
+      },
+      createBlankDocument: async () => {
+        throw new Error('unused');
       },
       loadDocument: async () => {
         throw new Error('unused');

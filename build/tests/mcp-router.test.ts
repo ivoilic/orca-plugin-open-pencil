@@ -84,6 +84,7 @@ const fakeRuntime = (): FakeRuntime => {
     startServer: async () => ({ close: async () => undefined }),
     evaluateJsx: (source): JsxResult => ({ source, tree: { source }, warnings: [] }),
     changesDocument: (tool) => tool !== 'get_node',
+    createBlankDocument: async () => bytesOf('blank'),
     loadDocument: async (bytes, path): Promise<HeadlessDocument> => {
       let content = textOf(bytes);
       runtime.loads.push(content);
@@ -205,7 +206,6 @@ const startRouter = (): Router =>
         stored = value;
       },
     },
-    blankFig: join(root, 'blank.fig'),
     attachTimeoutMs: 1_000,
   });
 
@@ -261,7 +261,7 @@ beforeEach(async () => {
   root = await realpath(await mkdtemp(join(tmpdir(), 'mcp-router-')));
   workspace = join(root, 'ws');
   await mkdir(workspace);
-  await writeFile(join(root, 'blank.fig'), 'blank');
+  await writeFile(join(root, 'outside.fig'), 'outside');
   runtime = fakeRuntime();
   relay = createEditorRelay({ evaluateJsx: () => runtime.evaluateJsx, holdMs: 50, graceMs: 200 });
   stored = null;
@@ -308,7 +308,7 @@ describe('documents', () => {
       await rpc('create_document', { path: join(workspace, 'c.fig'), kind: 'board' }),
       /design/,
     );
-    failed(await rpc('open_document', { path: join(root, 'blank.fig') }), /workspace/);
+    failed(await rpc('open_document', { path: join(root, 'outside.fig') }), /workspace/);
   });
 
   test('list_recent_documents lists workspace designs', async () => {

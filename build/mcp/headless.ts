@@ -1,3 +1,4 @@
+import { createDocumentGraph } from '@open-pencil/core';
 import { getCanvasKit } from '@open-pencil/core/canvaskit';
 import {
   FigmaAPI,
@@ -81,6 +82,13 @@ export const writeGraph = async (graph: SceneGraph, documentName: string): Promi
   const cover = figThumbnailPageId(graph.getPages());
   if (cover) await loadPage(graph, cover);
   const result = await io.writeDocument('fig', graph, { renderThumbnail: true, documentName });
+  if (!(result.data instanceof Uint8Array)) throw new Error('The .fig writer returned no bytes');
+  return result.data;
+};
+
+/** Writes an empty design, as the editor opens one in its light theme. */
+export const writeBlankGraph = async (): Promise<Uint8Array> => {
+  const result = await io.writeDocument('fig', createDocumentGraph('design', 'light'));
   if (!(result.data instanceof Uint8Array)) throw new Error('The .fig writer returned no bytes');
   return result.data;
 };

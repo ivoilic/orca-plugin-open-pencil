@@ -12,12 +12,16 @@ import {
   loadPage,
   prepareGraph,
   readGraph,
+  writeBlankGraph,
   writeGraph,
 } from './headless.ts';
 import { MCP_TOOLS } from './tools.ts';
 
 const isToolError = (result: unknown): boolean =>
   typeof result === 'object' && result !== null && 'error' in result;
+
+export const createBlankDocument: McpRuntime['createBlankDocument'] = () =>
+  exclusively(undefined, writeBlankGraph);
 
 export const loadDocument: McpRuntime['loadDocument'] = (bytes, path) =>
   exclusively(undefined, async () => {

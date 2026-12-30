@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 
 import {
@@ -11,13 +10,7 @@ import {
 } from '../shared/mcp-protocol.ts';
 import { createBindings, isDirty } from './bindings.ts';
 import { createConsent } from './consent.ts';
-import {
-  ATTACH_TIMEOUT_MS,
-  BLANK_FIG,
-  DISABLED_TOOLS,
-  JSX_TOOLS,
-  MAX_RECENT_DOCUMENTS,
-} from './constants.ts';
+import { ATTACH_TIMEOUT_MS, DISABLED_TOOLS, JSX_TOOLS, MAX_RECENT_DOCUMENTS } from './constants.ts';
 import { type Editor, type EditorRelay, safeEvaluateJsx } from './editors.ts';
 import { errorMessage, isMissing } from './errors.ts';
 import {
@@ -54,7 +47,6 @@ export type RouterOptions = {
   relay: EditorRelay;
   host: WorkspaceHost;
   storage: TabStorage;
-  blankFig?: string;
   attachTimeoutMs?: number;
   headlessCacheSize?: number;
   log?: (message: string) => void;
@@ -116,15 +108,13 @@ export const createRouter = (options: RouterOptions) => {
   const dismissed = new WeakSet<Editor>();
   const seenBy = new Map<string, Set<Editor>>();
 
+  // One blank design per run keeps the page IDs of empty files stable across reloads.
   let blankBytes: Promise<Uint8Array> | undefined;
   const blank = (): Promise<Uint8Array> => {
-    blankBytes ??= readFile(options.blankFig ?? BLANK_FIG).then(
-      (bytes) => new Uint8Array(bytes),
-      (error: unknown) => {
-        blankBytes = undefined;
-        throw new Error(`The blank design is missing: ${errorMessage(error)}`);
-      },
-    );
+    blankBytes ??= runtime.createBlankDocument().catch((error: unknown) => {
+      blankBytes = undefined;
+      throw new Error(`Could not create a blank design: ${errorMessage(error)}`);
+    });
     return blankBytes;
   };
   const headless = createHeadlessCache(runtime, blank, options.headlessCacheSize);

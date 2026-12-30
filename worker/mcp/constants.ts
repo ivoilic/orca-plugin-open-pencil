@@ -10,7 +10,6 @@ export const MCP_STATUS_COMMAND = 'openpencil.mcpStatus';
 export const TABS_STORAGE_KEY = 'mcp.tabs';
 
 export const RUNTIME_SOURCE = fileURLToPath(new URL('../mcp-runtime.mjs', import.meta.url));
-export const BLANK_FIG = fileURLToPath(new URL('./blank.fig', import.meta.url));
 
 /** How long an editor counts as present between two polls. */
 export const POLL_GRACE_MS = 5_000;
