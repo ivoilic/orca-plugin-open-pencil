@@ -15,6 +15,8 @@ export const copyBridge = async (ctx: BuildContext): Promise<void> => {
   await rm(target, { recursive: true, force: true });
   if (await exists(source)) await cp(source, target, { recursive: true });
   else await mkdir(target, { recursive: true });
+  const shared = join(ctx.repoDir, 'worker', 'shared');
+  if (await exists(shared)) await cp(shared, join(target, 'shared'), { recursive: true });
 };
 
 export const buildEditor = async (ctx: BuildContext, bun: Bun): Promise<void> => {

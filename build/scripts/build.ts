@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { buildMcp } from './build-mcp.ts';
 import { FAIL_ON_EVAL, checkOutput } from './checks.ts';
 import { type BuildContext, createContext, isRecord } from './context.ts';
 import { buildEditor, copyBridge, publishEditor } from './editor.ts';
@@ -42,6 +43,7 @@ export const build = async (): Promise<void> => {
   const patchHash = await applyPatches(ctx);
   await copyBridge(ctx);
   await buildPackages(ctx, bun, patchHash);
+  await buildMcp(ctx, bun);
   await buildEditor(ctx, bun);
   const editorDir = await publishEditor(ctx);
   await writeNotices(ctx);
