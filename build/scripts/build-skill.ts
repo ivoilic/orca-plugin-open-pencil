@@ -1,4 +1,4 @@
-import { copyFile, cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { setupPatches } from '../skill/setup-patches.ts';
@@ -62,7 +62,6 @@ export const buildSkill = async (ctx: {
     const staged = join(staging, 'open-pencil');
     await cp(source, staged, { recursive: true });
     for (const [file, text] of edited) await writeFile(join(staged, file), text);
-    await copyFile(join(additions, 'blank.fig'), join(staged, 'blank.fig'));
     await rm(target, { recursive: true, force: true });
     await rename(staged, target);
   } finally {

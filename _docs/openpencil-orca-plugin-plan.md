@@ -301,7 +301,7 @@ The worker keeps a registry of designs by file path, each with a stable `documen
         "name": "openpencil",
         "command": "npx",
         "args": ["-y", "-p", "@open-pencil/mcp@0.19.0", "openpencil-mcp"],
-        "env": { "OPENPENCIL_MCP_PORT": "17600" }
+        "env": { "OPENPENCIL_MCP_PORT": "47619" }
       }
     ],
     "statusBarItems": [{ "id": "mcp", "icon": "layers", "command": "openpencil.mcpStatus" }],

@@ -10,7 +10,7 @@
   "execution": "trusted-worker",
   "main": "worker/main.ts",
   "pluginApi": 1,
-  "engines": { "orca": ">=1.4.248" },
+  "engines": { "orca": ">=1.4.276" },
   "contributes": {
     "customEditors": [
       {
@@ -26,8 +26,27 @@
     "newFiles": [{ "id": "design", "title": "New OpenPencil design", "extension": ".fig" }],
     "commands": [
       { "id": "openpencil.installSkill", "title": "OpenPencil: Install agent skill" },
-      { "id": "openpencil.removeSkill", "title": "OpenPencil: Remove agent skill" }
+      { "id": "openpencil.removeSkill", "title": "OpenPencil: Remove agent skill" },
+      { "id": "openpencil.mcpStatus", "title": "OpenPencil: Show MCP server status" }
+    ],
+    "mcpServers": [
+      {
+        "name": "openpencil",
+        "command": "npx",
+        "args": ["-y", "-p", "@open-pencil/mcp@0.19.0", "openpencil-mcp"],
+        "env": { "OPENPENCIL_MCP_PORT": "47619" }
+      }
+    ],
+    "statusBarItems": [{ "id": "mcp", "icon": "layers", "command": "openpencil.mcpStatus" }],
+    "settings": [
+      { "key": "mcp.enabled", "title": "Run the MCP server", "type": "boolean", "default": true }
     ]
   },
-  "capabilities": [{ "kind": "storage:own" }, { "kind": "notifications:show" }]
+  "capabilities": [
+    { "kind": "storage:own" },
+    { "kind": "settings:own" },
+    { "kind": "notifications:show" },
+    { "kind": "workspace:read" },
+    { "kind": "workspace:write" }
+  ]
 }

@@ -2,7 +2,20 @@ import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import type { OrcaWorkerApi } from 'orca/worker';
 
+import {
+  MCP_ENABLED_SETTING,
+  MCP_STATUS_BAR_ID,
+  MCP_STATUS_COMMAND,
+  TABS_STORAGE_KEY,
+} from './mcp/constants.ts';
+import {
+  type McpService,
+  type McpStatus,
+  createMcpService,
+  describeStatus,
+} from './mcp/service.ts';
 import type { SkillStatus } from './protocol.ts';
+import { MCP_REQUESTS } from './shared/mcp-protocol.ts';
 import {
   type SkillInstallerOptions,
   type SkillInstallerResult,
@@ -48,7 +61,83 @@ const describe = (report: SkillReport): string => {
   return [summaries[report.action], ...report.conflicts, ...report.errors].join(' ');
 };
 
+const STATUS_BAR = {
+  starting: { text: 'MCP starting', icon: 'refresh', tone: 'neutral' },
+  ready: { text: 'MCP ready', icon: 'layers', tone: 'success' },
+  off: { text: 'MCP off', icon: 'layers', tone: 'neutral' },
+  error: { text: 'MCP error', icon: 'error', tone: 'danger' },
+} as const satisfies Record<McpStatus['state'], object>;
+
+let stopMcp: (() => Promise<void>) | undefined;
+
+export const deactivate = async (): Promise<void> => {
+  const stop = stopMcp;
+  stopMcp = undefined;
+  await stop?.();
+};
+
+const startMcp = (orca: OrcaWorkerApi): void => {
+  const log = (message: string): void => orca.log(message);
+  const service: McpService = createMcpService({
+    log,
+    host: {
+      list: async () => (await orca.host.call('workspace.list')).workspaces,
+      focused: () => orca.host.call('workspace.readContext'),
+      open: async (workspaceId, path) => {
+        await orca.host.call('editor.open', { workspaceId, path });
+      },
+    },
+    storage: {
+      read: () => orca.storage.get(TABS_STORAGE_KEY),
+      write: (value) => orca.storage.set(TABS_STORAGE_KEY, value),
+    },
+    onStatus: async (status) => {
+      await orca.host.call('statusBar.update', {
+        id: MCP_STATUS_BAR_ID,
+        ...STATUS_BAR[status.state],
+        tooltip: describeStatus(status).slice(0, 256),
+      });
+    },
+  });
+
+  const { relay } = service;
+  orca.panels.handle(MCP_REQUESTS.poll, relay.poll);
+  orca.panels.handle(MCP_REQUESTS.state, relay.state);
+  orca.panels.handle(MCP_REQUESTS.reply, relay.reply);
+  orca.panels.handle(MCP_REQUESTS.jsx, relay.jsx);
+  orca.panels.handle(MCP_REQUESTS.jsxMore, relay.jsxMore);
+  orca.commands.register(MCP_STATUS_COMMAND, () => service.report());
+
+  let reads = 0;
+  const follow = async (): Promise<void> => {
+    const read = ++reads;
+    let enabled = true;
+    try {
+      enabled = (await orca.settings.get(MCP_ENABLED_SETTING)) !== false;
+    } catch (error) {
+      log(`Could not read ${MCP_ENABLED_SETTING}: ${errorMessage(error)}`);
+    }
+    if (read === reads) void service.setEnabled(enabled);
+  };
+
+  const subscription = orca.settings.onDidChange(({ key }) => {
+    if (key === MCP_ENABLED_SETTING) follow().catch((error: unknown) => log(errorMessage(error)));
+  });
+  stopMcp = async () => {
+    reads++;
+    subscription.dispose();
+    await service.dispose();
+  };
+  follow().catch((error: unknown) => log(`Could not start MCP: ${errorMessage(error)}`));
+};
+
 export default async (orca: OrcaWorkerApi) => {
+  try {
+    startMcp(orca);
+  } catch (error) {
+    orca.log(`Could not start MCP: ${errorMessage(error)}`);
+  }
+
   const readReceipt = async (): Promise<SkillReceipt | null> => {
     const { value } = await orca.host.call('storage.get', { key: RECEIPT_KEY });
     return parseSkillReceipt(value);
