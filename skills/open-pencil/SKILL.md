@@ -7,30 +7,25 @@ description: Work with Figma .fig design files and the running OpenPencil editor
 
 ## In Orca
 
-This copy of the skill comes with the OpenPencil for Orca plugin, which bundles OpenPencil 0.19.0. When the user edits designs in Orca, work on saved `.fig` files with the headless CLI. App mode and MCP reach only the separate OpenPencil desktop app, so always pass a file path.
+This copy of the skill comes with the OpenPencil for Orca plugin, which bundles OpenPencil 0.19.0. The plugin runs OpenPencil's MCP server, and Orca offers it to agents as `openpencil`. Use its tools for everything you do with `.fig` files in Orca. The MCP workflow below applies as written.
 
-Run the CLI at that version. No global install is needed. Wherever this skill says `openpencil`, use this command:
+1. Open a design with `open_document { path }`, using the absolute path of a `.fig` file inside an Orca workspace. Start a new one with `create_document { path }`. `list_documents` shows the designs already open.
+2. Inspect and edit with the MCP tools, passing `document_id` and `page_id`.
+3. Finish with `save_document`.
 
-```bash
-npx -y -p @open-pencil/cli@0.19.0 openpencil info design.fig
-# or with pnpm
-pnpm dlx --package @open-pencil/cli@0.19.0 openpencil info design.fig
-```
+Where an edit goes depends on the design's tab:
 
-Call MCP tools headlessly with `tool call`. Pass `--write` to save changes to the file, or `--output` to write a new one. Without either, changes are discarded.
+- **Showing in Orca:** the edit runs in that editor. You see the user's unsaved work, the change appears at once, and `undo` steps back your changes. The edit stays unsaved until the user saves the tab, so when `save_document` says so, ask the user to save.
+- **Closed, or hidden and saved:** the edit is written to the file right away.
+- **Hidden with unsaved edits:** Orca brings that tab forward and applies the edit there.
 
-```bash
-openpencil tool list
-openpencil tool describe create_page
-openpencil tool call create_page design.fig --args '{"name":"Icons"}' --write
-openpencil eval design.fig -c 'figma.createFrame()' --write
-```
+`open_document` leaves the user's tabs alone. Call `activate_document { document_id }` when the user should see the design.
 
-Document tools such as `list_documents`, `open_document` and `create_document` are not available through `tool call`. The file argument selects the document, and `--page` or `--page-id` selects the page.
-
-- The CLI sees only saved content. `.fig` tabs in Orca do not autosave, so ask the user to save before you read a design they are editing.
-- Writing a `.fig` file reloads it in an open editor. If that tab has unsaved edits, Orca asks the user which version to keep.
-- To start a new design, copy [`blank.fig`](blank.fig) from this skill's folder to the new path. The CLI has no headless create command. An `untitled.fig` from Orca's **+** menu is empty on disk until it is saved, and the CLI cannot read it; replace it with a copy of `blank.fig` only when it has zero bytes and the user has no unsaved edits in it.
+- Page and layer IDs can change when a design moves between the editor and the file. If an ID stops resolving, read the tree again.
+- Leave `.fig` files to the MCP tools. Writing one directly or with the CLI reloads an open editor or conflicts with the user's unsaved edits.
+- `eval`, the settings tools, and tools that need the network, such as icons, stock photos, image generation and `import_web_page`, are off in Orca.
+- `close_document` only releases the design for agents. The user's Orca tab stays open.
+- If the `openpencil` tools are missing, ask the user to turn on the `openpencil` server under **From plugins** in Orca's Settings → MCP servers, and to check the OpenPencil item in Orca's status bar.
 
 ## Modes and setup
 
@@ -51,7 +46,7 @@ openpencil tree design.fig
 
 Use `openpencil --help`, per-command help, and the connected MCP server’s tool schemas to check the installed version’s capabilities. See the [CLI reference](https://openpencil.dev/reference/cli) and [MCP guide](https://openpencil.dev/programmable/mcp-server) for current documentation.
 
-Run the CLI with `npx -y -p @open-pencil/cli@0.19.0 openpencil`, or install it with `bun add -g @open-pencil/cli@0.19.0`. Install the MCP server with `bun add -g @open-pencil/mcp@0.19.0`; the desktop app also starts it for external clients.
+In Orca the plugin runs the MCP server, so nothing needs installing. Outside Orca, install the CLI with `bun add -g @open-pencil/cli@0.19.0` and the MCP server with `bun add -g @open-pencil/mcp@0.19.0`.
 
 ## References
 

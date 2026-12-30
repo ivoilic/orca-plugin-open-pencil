@@ -1,5 +1,7 @@
 # MCP server setup
 
+In Orca, the OpenPencil for Orca plugin runs this server and Orca offers it to agents as `openpencil`. The steps below are for the separate OpenPencil desktop app.
+
 The desktop app starts `openpencil-mcp-http` automatically in production Tauri builds when `@open-pencil/mcp` is installed globally. By default it listens on these addresses; a port set in Settings › MCP or with `OPENPENCIL_MCP_PORT` moves them, and the server writes the addresses it uses to its discovery file:
 
 - HTTP/RPC and the WebSocket bridge: `http://127.0.0.1:7600`
